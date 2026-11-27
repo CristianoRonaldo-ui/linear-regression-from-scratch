@@ -4,7 +4,7 @@
 class LinearRegression:
     """Fits a straight line y = weight * x + bias to one-feature data."""
 
-    def __init__(self, learning_rate=0.01, epochs=1000):
+    def __init__(self, learning_rate=0.01, epochs=5000):
         self.learning_rate = learning_rate
         self.epochs = epochs
         self.weight = 0.0
