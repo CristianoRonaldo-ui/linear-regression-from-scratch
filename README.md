@@ -10,6 +10,7 @@ A simple linear regression model implemented from scratch in **pure Python** (no
 - CSV data loader with clear, line-numbered error messages
 - Command-line interface with friendly error handling (non-zero exit codes)
 - 5 pytest tests, including a "perfect line" test with a known answer
+- `--plot` flag that saves a fitted-line chart and a training-loss chart with Matplotlib
 
 ## Project Structure
 
@@ -17,10 +18,14 @@ A simple linear regression model implemented from scratch in **pure Python** (no
 linear-regression-from-scratch/
 ├── data/
 │   └── study_hours.csv        # 20 samples: hours studied -> exam score
+├── images/
+│   ├── fit.png                # data + learned regression line
+│   └── loss.png               # MSE per epoch (log scale)
 ├── src/
 │   ├── data_loader.py         # load_dataset()
 │   ├── linear_regression.py   # LinearRegression class
 │   ├── metrics.py             # mean_squared_error(), r2_score()
+│   ├── plotting.py            # plot_fit(), plot_loss()
 │   └── cli.py                 # command-line entry point
 ├── tests/
 │   └── test_linear_regression.py
@@ -40,6 +45,9 @@ python src/cli.py --predict 6
 # Try a different learning rate or number of epochs
 python src/cli.py --learning-rate 0.001 --epochs 5000
 
+# Save the fit and loss charts to images/
+python src/cli.py --plot
+
 # Run the tests
 pytest
 ```
@@ -55,6 +63,16 @@ MSE: 5.99
 R^2: 0.9629
 Prediction for x = 6.0: 75.00
 ```
+
+## Visualizations
+
+![Data and fitted regression line](images/fit.png)
+
+![Training loss per epoch](images/loss.png)
+
+The loss drops from 5,310 to 863 after a single epoch and flattens out around epoch 1,000 (MSE 6.05). The remaining 4,000 epochs only improve it to 5.99, which suggests early stopping would save about 80% of the training time.
+
+> The model itself is pure Python. Matplotlib is used only to draw these charts.
 
 The learned values match the closed-form least-squares solution (`w ≈ 4.33`, `b ≈ 49.04`), which confirms that gradient descent converged correctly.
 
