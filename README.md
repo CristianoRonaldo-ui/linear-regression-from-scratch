@@ -125,4 +125,3 @@ b  = b - learning_rate * db
 - Support multiple features (multivariate linear regression)
 - Add feature scaling so larger learning rates stay stable
 - Stop early when the loss stops improving
-- Plot the loss curve and the fitted line with Matplotlib
