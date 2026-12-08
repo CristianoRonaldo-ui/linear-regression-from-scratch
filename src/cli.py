@@ -4,7 +4,7 @@ import argparse
 import os
 import sys
 
-from data_loader import load_dataset
+from data_loader import load_dataset, train_test_split
 from linear_regression import LinearRegression
 from metrics import mean_squared_error, r2_score
 from plotting import plot_fit, plot_loss
@@ -31,6 +31,15 @@ def build_parser():
         action="store_true",
         help="save fit and loss charts to the images/ folder",
     )
+    parser.add_argument(
+        "--test-ratio",
+        type=float,
+        default=0.2,
+        help="fraction of samples held out for testing",
+    )
+    parser.add_argument(
+        "--seed", type=int, default=42, help="random seed for the train/test split"
+    )
     return parser
 
 
@@ -39,6 +48,9 @@ def main():
 
     try:
         xs, ys = load_dataset(args.data)
+        x_train, x_test, y_train, y_test = train_test_split(
+            xs, ys, test_ratio=args.test_ratio, seed=args.seed
+        )
     except FileNotFoundError:
         print(f"Error: file not found: {args.data}")
         sys.exit(1)
@@ -48,18 +60,25 @@ def main():
 
     model = LinearRegression(learning_rate=args.learning_rate, epochs=args.epochs)
     try:
-        model.fit(xs, ys)
+        model.fit(x_train, y_train)
     except OverflowError:
         print("Error: training diverged. Try a smaller --learning-rate.")
         sys.exit(1)
 
-    predictions = model.predict(xs)
+    train_pred = model.predict(x_train)
+    test_pred = model.predict(x_test)
 
-    print(f"Samples: {len(xs)}")
+    print(f"Samples: {len(xs)} (train {len(x_train)}, test {len(x_test)})")
     print(f"Learning rate: {args.learning_rate}, epochs: {args.epochs}")
     print(f"Learned line: y = {model.weight:.2f} * x + {model.bias:.2f}")
-    print(f"MSE: {mean_squared_error(ys, predictions):.2f}")
-    print(f"R^2: {r2_score(ys, predictions):.4f}")
+    print(
+        f"Train MSE: {mean_squared_error(y_train, train_pred):.2f}  "
+        f"R^2: {r2_score(y_train, train_pred):.4f}"
+    )
+    print(
+        f"Test  MSE: {mean_squared_error(y_test, test_pred):.2f}  "
+        f"R^2: {r2_score(y_test, test_pred):.4f}"
+    )
 
     if args.predict is not None:
         print(
