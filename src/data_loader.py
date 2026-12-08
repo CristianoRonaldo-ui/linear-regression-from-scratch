@@ -30,6 +30,50 @@ def load_dataset(path):
                     f"Line {line_number}: values must be numbers, got {row}"
                 )
 
+
+def load_features(path, target=None, skip=("",)):
+    """Read a CSV with a header row and any number of numeric columns.
+
+    Returns (feature_names, xs, ys), where each item of xs is a list of
+    feature values for one sample. The target defaults to the last column.
+    Columns whose name is in `skip` (e.g. an unnamed index) are ignored.
+    """
+    with open(path, newline="") as f:
+        reader = csv.reader(f)
+        header = next(reader, None)
+        if header is None:
+            raise ValueError("Dataset is empty")
+        header = [name.strip() for name in header]
+
+        if target is None:
+            target = header[-1]
+        if target not in header:
+            raise ValueError(f"Target column '{target}' not found in header")
+        target_idx = header.index(target)
+
+        feature_idx = [
+            i for i, name in enumerate(header) if i != target_idx and name not in skip
+        ]
+        feature_names = [header[i] for i in feature_idx]
+
+        xs, ys = [], []
+        for line_no, row in enumerate(reader, start=2):
+            if not row:
+                continue
+            if len(row) != len(header):
+                raise ValueError(
+                    f"Line {line_no}: expected {len(header)} columns, got {len(row)}"
+                )
+            try:
+                xs.append([float(row[i]) for i in feature_idx])
+                ys.append(float(row[target_idx]))
+            except ValueError:
+                raise ValueError(f"Line {line_no}: non-numeric value") from None
+
+    if not xs:
+        raise ValueError("Dataset has no data rows")
+    return feature_names, xs, ys
+
     if len(xs) == 0:
         raise ValueError("Dataset is empty")
 

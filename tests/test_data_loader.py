@@ -1,6 +1,6 @@
 import pytest
 
-from data_loader import train_test_split
+from data_loader import load_features, train_test_split
 
 
 def make_data():
@@ -33,3 +33,26 @@ def test_invalid_ratio_raises():
     xs, ys = make_data()
     with pytest.raises(ValueError):
         train_test_split(xs, ys, test_ratio=1.5)
+
+
+def test_load_features_skips_unnamed_index(tmp_path):
+    path = tmp_path / "ads.csv"
+    path.write_text(",TV,radio,sales\n1,10,2,5\n2,20,4,9\n")
+    names, xs, ys = load_features(path)
+    assert names == ["TV", "radio"]
+    assert xs == [[10.0, 2.0], [20.0, 4.0]]
+    assert ys == [5.0, 9.0]
+
+
+def test_load_features_reports_bad_line(tmp_path):
+    path = tmp_path / "bad.csv"
+    path.write_text("a,b,y\n1,2,3\n4,oops,6\n")
+    with pytest.raises(ValueError, match="Line 3"):
+        load_features(path)
+
+
+def test_load_features_unknown_target(tmp_path):
+    path = tmp_path / "ads.csv"
+    path.write_text("a,y\n1,2\n")
+    with pytest.raises(ValueError):
+        load_features(path, target="sales")
