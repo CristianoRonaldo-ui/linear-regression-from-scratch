@@ -4,10 +4,11 @@ import argparse
 import os
 import sys
 
-from data_loader import load_dataset, train_test_split
+from data_loader import load_features, train_test_split
 from linear_regression import LinearRegression
 from metrics import mean_squared_error, r2_score
 from plotting import plot_fit, plot_loss
+from scaling import StandardScaler
 
 
 def build_parser():
@@ -15,7 +16,10 @@ def build_parser():
         description="Train a linear regression model with gradient descent."
     )
     parser.add_argument(
-        "--data", default="data/study_hours.csv", help="path to a two-column CSV file"
+        "--data", default="data/advertising.csv", help="path to a CSV file with a header row"
+    )
+    parser.add_argument(
+        "--target", default=None, help="column to predict (default: last column)"
     )
     parser.add_argument(
         "--learning-rate", type=float, default=0.01, help="gradient descent step size"
@@ -24,21 +28,19 @@ def build_parser():
         "--epochs", type=int, default=5000, help="number of training passes"
     )
     parser.add_argument(
-        "--predict", type=float, help="an x value to predict after training"
-    )
-    parser.add_argument(
-        "--plot",
-        action="store_true",
-        help="save fit and loss charts to the images/ folder",
-    )
-    parser.add_argument(
-        "--test-ratio",
-        type=float,
-        default=0.2,
-        help="fraction of samples held out for testing",
+        "--test-ratio", type=float, default=0.2, help="fraction of samples held out for testing"
     )
     parser.add_argument(
         "--seed", type=int, default=42, help="random seed for the train/test split"
+    )
+    parser.add_argument(
+        "--no-scale", action="store_true", help="train on raw features (no z-score scaling)"
+    )
+    parser.add_argument(
+        "--predict", type=float, nargs="+", help="feature values to predict, in column order"
+    )
+    parser.add_argument(
+        "--plot", action="store_true", help="save charts to the images/ folder"
     )
     return parser
 
@@ -47,7 +49,7 @@ def main():
     args = build_parser().parse_args()
 
     try:
-        xs, ys = load_dataset(args.data)
+        names, xs, ys = load_features(args.data, target=args.target)
         x_train, x_test, y_train, y_test = train_test_split(
             xs, ys, test_ratio=args.test_ratio, seed=args.seed
         )
@@ -57,6 +59,12 @@ def main():
     except ValueError as error:
         print(f"Error: {error}")
         sys.exit(1)
+
+    scaler = None
+    if not args.no_scale:
+        scaler = StandardScaler().fit(x_train)
+        x_train = scaler.transform(x_train)
+        x_test = scaler.transform(x_test)
 
     model = LinearRegression(learning_rate=args.learning_rate, epochs=args.epochs)
     try:
@@ -69,27 +77,34 @@ def main():
     test_pred = model.predict(x_test)
 
     print(f"Samples: {len(xs)} (train {len(x_train)}, test {len(x_test)})")
+    print(f"Features: {', '.join(names)} (scaling: {'off' if scaler is None else 'z-score'})")
     print(f"Learning rate: {args.learning_rate}, epochs: {args.epochs}")
-    print(f"Learned line: y = {model.weight:.2f} * x + {model.bias:.2f}")
-    print(
-        f"Train MSE: {mean_squared_error(y_train, train_pred):.2f}  "
-        f"R^2: {r2_score(y_train, train_pred):.4f}"
-    )
-    print(
-        f"Test  MSE: {mean_squared_error(y_test, test_pred):.2f}  "
-        f"R^2: {r2_score(y_test, test_pred):.4f}"
-    )
+    for name, weight in zip(names, model.weights):
+        print(f"  weight[{name}] = {weight:.4f}")
+    print(f"  bias = {model.bias:.4f}")
+    print(f"Train MSE: {mean_squared_error(y_train, train_pred):.4f}  "
+          f"R^2: {r2_score(y_train, train_pred):.4f}")
+    print(f"Test  MSE: {mean_squared_error(y_test, test_pred):.4f}  "
+          f"R^2: {r2_score(y_test, test_pred):.4f}")
 
     if args.predict is not None:
-        print(
-            f"Prediction for x = {args.predict}: {model.predict_one(args.predict):.2f}"
-        )
+        if len(args.predict) != len(names):
+            print(f"Error: --predict needs {len(names)} values ({', '.join(names)})")
+            sys.exit(1)
+        row = args.predict
+        if scaler is not None:
+            row = scaler.transform([row])[0]
+        print(f"Prediction for {args.predict}: {model.predict_one(row):.2f}")
 
     if args.plot:
         os.makedirs("images", exist_ok=True)
-        plot_fit(xs, ys, model, "images/fit.png")
         plot_loss(model.loss_history, "images/loss.png")
-        print("Saved charts: images/fit.png, images/loss.png")
+        print("Saved chart: images/loss.png")
+        if len(names) == 1 and scaler is None:
+            plot_fit(xs, ys, model, "images/fit.png")
+            print("Saved chart: images/fit.png")
+        else:
+            print("Skipped fit chart (needs exactly one unscaled feature).")
 
 
 if __name__ == "__main__":
