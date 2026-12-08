@@ -1,6 +1,7 @@
 import pytest
-
+import random 
 from linear_regression import LinearRegression
+from normal_equation import fit_normal_equation
 
 
 def test_learns_perfect_line():
@@ -51,3 +52,30 @@ def test_fits_two_features_exactly():
     ]
     assert model.bias == pytest.approx(5.0, abs=1e-6)
     assert model.loss_history[-1] < model.loss_history[0]
+
+
+def make_noisy_data():
+    rng = random.Random(0)
+    xs = [[rng.uniform(-1, 1), rng.uniform(-1, 1)] for _ in range(50)]
+    ys = [1.5 * a - 0.5 * b + 2 + rng.gauss(0, 0.3) for a, b in xs]
+    return xs, ys
+
+
+def test_early_stopping_stops_before_max_epochs_and_still_converges():
+    xs, ys = make_noisy_data()
+    model = LinearRegression(learning_rate=0.1, epochs=100_000, tolerance=1e-12)
+    model.fit(xs, ys)
+
+    assert model.epochs_run < 100_000
+    assert len(model.loss_history) == model.epochs_run
+
+    exact_weights, exact_bias = fit_normal_equation(xs, ys)
+    for gd_w, exact_w in zip(model.weights, exact_weights):
+        assert gd_w == pytest.approx(exact_w, abs=1e-4)
+    assert model.bias == pytest.approx(exact_bias, abs=1e-4)
+
+
+def test_without_tolerance_runs_every_epoch():
+    xs, ys = make_noisy_data()
+    model = LinearRegression(learning_rate=0.1, epochs=500).fit(xs, ys)
+    assert model.epochs_run == 500

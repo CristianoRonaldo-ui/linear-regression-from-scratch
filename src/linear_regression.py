@@ -13,12 +13,14 @@ def _as_row(x):
 
 
 class LinearRegression:
-    def __init__(self, learning_rate=0.01, epochs=5000):
+    def __init__(self, learning_rate=0.01, epochs=5000, tolerance=None):
         self.learning_rate = learning_rate
         self.epochs = epochs
+        self.tolerance = tolerance
         self.weights = []
         self.bias = 0.0
         self.loss_history = []
+        self.epochs_run = 0
 
     @property
     def weight(self):
@@ -47,9 +49,21 @@ class LinearRegression:
         self.weights = [0.0] * n_features
         self.bias = 0.0
         self.loss_history = []
+        self.epochs_run = 0
 
         for _ in range(self.epochs):
             errors = [self.predict_one(row) - y for row, y in zip(rows, ys)]
+            loss = sum(e**2 for e in errors) / n
+            self.loss_history.append(loss)
+            self.epochs_run += 1
+
+            # Early stopping: quit once an epoch barely improves the loss.
+            if (
+                self.tolerance is not None
+                and len(self.loss_history) >= 2
+                and abs(self.loss_history[-2] - loss) < self.tolerance
+            ):
+                break
 
             grad_w = [
                 (2 / n) * sum(e * row[j] for e, row in zip(errors, rows))
@@ -60,7 +74,5 @@ class LinearRegression:
             for j in range(n_features):
                 self.weights[j] -= self.learning_rate * grad_w[j]
             self.bias -= self.learning_rate * grad_b
-
-            self.loss_history.append(sum(e ** 2 for e in errors) / n)
 
         return self
