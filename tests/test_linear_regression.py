@@ -36,3 +36,18 @@ def test_fit_rejects_mismatched_lengths():
 def test_fit_rejects_empty_data():
     with pytest.raises(ValueError):
         LinearRegression().fit([], [])
+
+
+def test_fits_two_features_exactly():
+    # Data generated from y = 2*x1 - 3*x2 + 5, so the answer is known.
+    xs = [[0, 1], [1, 0], [2, 3], [3, 1], [4, 2], [1, 4]]
+    ys = [2 * a - 3 * b + 5 for a, b in xs]
+
+    model = LinearRegression(learning_rate=0.05, epochs=5000).fit(xs, ys)
+
+    assert model.weights == [
+        pytest.approx(2.0, abs=1e-6),
+        pytest.approx(-3.0, abs=1e-6),
+    ]
+    assert model.bias == pytest.approx(5.0, abs=1e-6)
+    assert model.loss_history[-1] < model.loss_history[0]

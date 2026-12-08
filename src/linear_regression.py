@@ -1,49 +1,66 @@
-"""Simple linear regression trained with gradient descent, written from scratch."""
+"""Linear regression trained with batch gradient descent, written from scratch
+
+Supports any number of features. A single feature can be passed as plain
+numbers (e.g. [1.0, 2.0]) or as one-item lists (e.g. [[1.0], [2.0]])
+"""
+
+
+def _as_row(x):
+    """Turn a single number into a one-feature row; leave lists as rows"""
+    if isinstance(x, (int, float)):
+        return [float(x)]
+    return [float(v) for v in x]
 
 
 class LinearRegression:
-    """Fits a straight line y = weight * x + bias to one-feature data."""
-
     def __init__(self, learning_rate=0.01, epochs=5000):
         self.learning_rate = learning_rate
         self.epochs = epochs
-        self.weight = 0.0
+        self.weights = []
         self.bias = 0.0
         self.loss_history = []
 
+    @property
+    def weight(self):
+        """Single-feature shortcut, kept so older code keeps working."""
+        if len(self.weights) != 1:
+            raise AttributeError("weight is only defined for one feature; use weights")
+        return self.weights[0]
+
     def predict_one(self, x):
-        """Predict the target for a single input value."""
-        return self.weight * x + self.bias
+        row = _as_row(x)
+        return sum(w * v for w, v in zip(self.weights, row)) + self.bias
 
     def predict(self, xs):
-        """Predict targets for a list of input values."""
         return [self.predict_one(x) for x in xs]
 
     def fit(self, xs, ys):
-        """Learn weight and bias from data using batch gradient descent."""
         if len(xs) != len(ys):
             raise ValueError("xs and ys must have the same length")
         if len(xs) == 0:
             raise ValueError("Cannot fit on empty data")
 
-        n = len(xs)
-        self.weight = 0.0
+        rows = [_as_row(x) for x in xs]
+        n = len(rows)
+        n_features = len(rows[0])
+
+        self.weights = [0.0] * n_features
         self.bias = 0.0
         self.loss_history = []
 
-        for epoch in range(self.epochs):
-            weight_gradient = 0.0
-            bias_gradient = 0.0
-            loss = 0.0
+        for _ in range(self.epochs):
+            errors = [self.predict_one(row) - y for row, y in zip(rows, ys)]
 
-            for x, y in zip(xs, ys):
-                error = self.predict_one(x) - y
-                weight_gradient += 2 * error * x
-                bias_gradient += 2 * error
-                loss += error**2
+            grad_w = [
+                (2 / n) * sum(e * row[j] for e, row in zip(errors, rows))
+                for j in range(n_features)
+            ]
+            grad_b = (2 / n) * sum(errors)
 
-            self.weight -= self.learning_rate * weight_gradient / n
-            self.bias -= self.learning_rate * bias_gradient / n
-            self.loss_history.append(loss / n)
+            for j in range(n_features):
+                self.weights[j] -= self.learning_rate * grad_w[j]
+            self.bias -= self.learning_rate * grad_b
+
+            self.loss_history.append(sum(e ** 2 for e in errors) / n)
 
         return self
