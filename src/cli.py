@@ -53,6 +53,12 @@ def build_parser():
     parser.add_argument(
         "--plot", action="store_true", help="save charts to the images/ folder"
     )
+    parser.add_argument(
+        "--tol",
+        type=float,
+        default=None,
+        help="early stopping: stop when the loss improves by less than this",
+    )
     return parser
 
 
@@ -77,7 +83,10 @@ def main():
         x_train = scaler.transform(x_train)
         x_test = scaler.transform(x_test)
 
-    model = LinearRegression(learning_rate=args.learning_rate, epochs=args.epochs)
+    model = LinearRegression(
+            learning_rate=args.learning_rate, epochs=args.epochs, tolerance=args.tol
+        )
+
     try:
         model.fit(x_train, y_train)
     except OverflowError:
@@ -92,6 +101,7 @@ def main():
         f"Features: {', '.join(names)} (scaling: {'off' if scaler is None else 'z-score'})"
     )
     print(f"Learning rate: {args.learning_rate}, epochs: {args.epochs}")
+    print(f"Epochs run: {model.epochs_run} of {args.epochs}")
     for name, weight in zip(names, model.weights):
         print(f"  weight[{name}] = {weight:.4f}")
     print(f"  bias = {model.bias:.4f}")
