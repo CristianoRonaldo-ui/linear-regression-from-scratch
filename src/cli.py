@@ -7,6 +7,7 @@ import sys
 from data_loader import load_features, train_test_split
 from linear_regression import LinearRegression
 from metrics import mean_squared_error, r2_score
+from normal_equation import fit_normal_equation
 from plotting import plot_fit, plot_loss
 from scaling import StandardScaler
 
@@ -16,7 +17,9 @@ def build_parser():
         description="Train a linear regression model with gradient descent."
     )
     parser.add_argument(
-        "--data", default="data/advertising.csv", help="path to a CSV file with a header row"
+        "--data",
+        default="data/advertising.csv",
+        help="path to a CSV file with a header row",
     )
     parser.add_argument(
         "--target", default=None, help="column to predict (default: last column)"
@@ -28,16 +31,24 @@ def build_parser():
         "--epochs", type=int, default=5000, help="number of training passes"
     )
     parser.add_argument(
-        "--test-ratio", type=float, default=0.2, help="fraction of samples held out for testing"
+        "--test-ratio",
+        type=float,
+        default=0.2,
+        help="fraction of samples held out for testing",
     )
     parser.add_argument(
         "--seed", type=int, default=42, help="random seed for the train/test split"
     )
     parser.add_argument(
-        "--no-scale", action="store_true", help="train on raw features (no z-score scaling)"
+        "--no-scale",
+        action="store_true",
+        help="train on raw features (no z-score scaling)",
     )
     parser.add_argument(
-        "--predict", type=float, nargs="+", help="feature values to predict, in column order"
+        "--predict",
+        type=float,
+        nargs="+",
+        help="feature values to predict, in column order",
     )
     parser.add_argument(
         "--plot", action="store_true", help="save charts to the images/ folder"
@@ -77,15 +88,33 @@ def main():
     test_pred = model.predict(x_test)
 
     print(f"Samples: {len(xs)} (train {len(x_train)}, test {len(x_test)})")
-    print(f"Features: {', '.join(names)} (scaling: {'off' if scaler is None else 'z-score'})")
+    print(
+        f"Features: {', '.join(names)} (scaling: {'off' if scaler is None else 'z-score'})"
+    )
     print(f"Learning rate: {args.learning_rate}, epochs: {args.epochs}")
     for name, weight in zip(names, model.weights):
         print(f"  weight[{name}] = {weight:.4f}")
     print(f"  bias = {model.bias:.4f}")
-    print(f"Train MSE: {mean_squared_error(y_train, train_pred):.4f}  "
-          f"R^2: {r2_score(y_train, train_pred):.4f}")
-    print(f"Test  MSE: {mean_squared_error(y_test, test_pred):.4f}  "
-          f"R^2: {r2_score(y_test, test_pred):.4f}")
+    print(
+        f"Train MSE: {mean_squared_error(y_train, train_pred):.4f}  "
+        f"R^2: {r2_score(y_train, train_pred):.4f}"
+    )
+    print(
+        f"Test  MSE: {mean_squared_error(y_test, test_pred):.4f}  "
+        f"R^2: {r2_score(y_test, test_pred):.4f}"
+    )
+
+    try:
+        exact_weights, exact_bias = fit_normal_equation(x_train, y_train)
+        gap = max(
+            abs(gd - exact)
+            for gd, exact in zip(
+                model.weights + [model.bias], exact_weights + [exact_bias]
+            )
+        )
+        print(f"Max |gradient descent - closed form|: {gap:.2e}")
+    except ValueError as error:
+        print(f"Skipped closed-form check: {error}")
 
     if args.predict is not None:
         if len(args.predict) != len(names):
