@@ -79,3 +79,14 @@ def test_without_tolerance_runs_every_epoch():
     xs, ys = make_noisy_data()
     model = LinearRegression(learning_rate=0.1, epochs=500).fit(xs, ys)
     assert model.epochs_run == 500
+
+
+def test_predict_before_fit_raises():
+    with pytest.raises(ValueError):
+        LinearRegression().predict([1, 2])
+
+
+def test_predict_rejects_wrong_number_of_features():
+    model = LinearRegression(epochs=10).fit([[1, 2], [2, 1], [3, 5]], [1, 2, 3])
+    with pytest.raises(ValueError):
+        model.predict_one([1])

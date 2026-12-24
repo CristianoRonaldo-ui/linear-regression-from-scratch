@@ -13,7 +13,7 @@ On the [Advertising dataset](https://www.statlearning.com/) (200 markets; TV, ra
 - **Early stopping**: stops when the loss improves by less than `--tol`
 - CSV loader that handles any number of columns, skips unnamed index columns and reports bad rows by line number
 - Hand-written MSE and R²; loss and fit charts with Matplotlib
-- **23 pytest tests**
+- **25 pytest tests**
 
 ## How to run
 
@@ -122,7 +122,7 @@ linear-regression-from-scratch/
 │   ├── normal_equation.py   # Gaussian elimination + closed-form fit
 │   ├── plotting.py          # Matplotlib charts
 │   └── scaling.py           # z-score StandardScaler
-└── tests/                   # 23 pytest tests
+└── tests/                   # 25 pytest tests
 ```
 
 ## What I learned

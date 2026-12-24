@@ -17,7 +17,7 @@ class LinearRegression:
         self.learning_rate = learning_rate
         self.epochs = epochs
         self.tolerance = tolerance
-        self.weights = []
+        self.weights = None  # set by fit()
         self.bias = 0.0
         self.loss_history = []
         self.epochs_run = 0
@@ -25,12 +25,16 @@ class LinearRegression:
     @property
     def weight(self):
         """Single-feature shortcut, kept so older code keeps working."""
-        if len(self.weights) != 1:
+        if self.weights is None or len(self.weights) != 1:
             raise AttributeError("weight is only defined for one feature; use weights")
         return self.weights[0]
 
     def predict_one(self, x):
+        if self.weights is None:
+            raise ValueError("Model has not been fitted yet. Call fit() first.")
         row = _as_row(x)
+        if len(row) != len(self.weights):
+            raise ValueError(f"Expected {len(self.weights)} features, got {len(row)}")
         return sum(w * v for w, v in zip(self.weights, row)) + self.bias
 
     def predict(self, xs):
